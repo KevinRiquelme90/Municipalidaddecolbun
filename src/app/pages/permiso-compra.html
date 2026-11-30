@@ -16,10 +16,10 @@
     <div class="permit-card search-card">
       <span class="section-kicker">Paso 1</span>
       <h2>Buscar cliente</h2>
-      <form (ngSubmit)="searchClients()" novalidate>
+      <form [formGroup]="searchForm" (ngSubmit)="searchClients()" novalidate>
         <div class="field-group">
           <label for="cliente-query">RUT, nombre o identificador</label>
-          <input id="cliente-query" type="search" [formControl]="query" placeholder="Ejemplo: 11.111.111-1 o María Elena" autocomplete="off" />
+          <input id="cliente-query" type="search" formControlName="query" placeholder="Ejemplo: 11.111.111-1 o María Elena" autocomplete="off" />
         </div>
         @if (query.touched && query.hasError('required')) { <p class="form-message error">Ingresa el dato para buscar.</p> }
         @if (errorMessage) { <p class="form-message error" role="alert">{{ errorMessage }}</p> }

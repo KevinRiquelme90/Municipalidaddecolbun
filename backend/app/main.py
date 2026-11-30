@@ -3,6 +3,7 @@ import io
 import logging
 import os
 import re
+import unicodedata
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -88,13 +89,24 @@ def municipalities(db: Session = Depends(get_db)) -> list[dict]:
 def clients(q: str = "", db: Session = Depends(get_db)) -> list[dict]:
     if re.fullmatch(r"[0-9.]+-[0-9kK]", q.strip()) and not rut_is_valid(q):
         raise HTTPException(422, "El RUT ingresado no es válido.")
-    query = select(m.Client).options(joinedload(m.Client.municipality)).order_by(m.Client.name).limit(25)
+    query = select(m.Client).options(joinedload(m.Client.municipality)).order_by(m.Client.name)
     if q.strip():
-        term = f"%{q.strip()}%"
-        query = query.where(or_(m.Client.rut.ilike(term), m.Client.name.ilike(term), m.Client.email.ilike(term)))
-    rows = db.scalars(query).unique().all()
+        search_term = normalize_search_text(q)
+        rows = [
+            client for client in db.scalars(query).unique().all()
+            if search_term in normalize_search_text(client.rut)
+            or search_term in normalize_search_text(client.name)
+            or search_term in normalize_search_text(client.email)
+        ][:25]
+    else:
+        rows = db.scalars(query.limit(25)).unique().all()
     logger.info("operation=client_search count=%s query_length=%s", len(rows), len(q))
     return [as_client(x) for x in rows]
+
+
+def normalize_search_text(value: str) -> str:
+    text = unicodedata.normalize("NFKD", value)
+    return "".join(character for character in text if not unicodedata.combining(character)).casefold()
 
 
 def rut_is_valid(value: str) -> bool:

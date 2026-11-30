@@ -85,7 +85,7 @@ La API queda en `http://localhost:8000`. La carga demo no borra ni recrea regist
 
 ## Clientes y datos de prueba
 
-La carga demo crea dos clientes de ejemplo. María Elena Ruiz (`11.111.111-1`) tiene tres vehículos: `ABCD12`, `LMNO34` y `PQRS56`. Javier Soto (`22.222.222-2`) tiene `EFGH78`. Los nombres y correos `.example.test` son datos ficticios; no hay cuentas ni contraseñas porque la Evaluación 2 recibida no tenía autenticación.
+La carga demo crea dos clientes de ejemplo. María Elena Ruiz (`11.111.111-1`) tiene tres vehículos: `ABCD12`, `LMNO34` y `PQRS56`. Javier Soto (`22.222.222-2`) tiene `EFGH78`. Los nombres y correos `.example.test` son datos ficticios.
 
 Se cargan las municipalidades de Colbún y Linares, tarifas 2026 para Sedan, SUV y Pickup, un cargo activo y un cargo inactivo. Solo el cargo activo se incluye en la cotización. El período puede cambiarse mediante `PERMIT_PERIOD` en el entorno del backend.
 

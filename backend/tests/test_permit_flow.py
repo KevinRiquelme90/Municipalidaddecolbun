@@ -69,6 +69,9 @@ def make_quote(client: TestClient, vehicle_ids: list[int]):
 def test_clients_vehicles_and_quote_use_database(client: TestClient):
     clients = client.get("/clients?q=María").json()
     assert len(clients) == 1
+    clients_without_accent = client.get("/clients?q=Maria").json()
+    assert len(clients_without_accent) == 1
+    assert clients_without_accent[0]["name"] == "María Test"
     vehicles = client.get(f"/clients/{client.test_client_id}/vehicles?period=2026").json()
     assert len(vehicles) == 3
     quote = make_quote(client, [vehicles[0]["id"], vehicles[1]["id"]])

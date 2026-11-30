@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { ClientRecord, PurchaseRecord, QuoteRecord, VehicleRecord } from '../models/permit-api';
@@ -31,7 +31,10 @@ function isValidRut(value: string): boolean {
   styleUrl: '../css/permiso-flow.css',
 })
 export class PermisoCompra {
-  readonly query = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] });
+  readonly searchForm = new FormGroup({
+    query: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
+  });
+  get query(): FormControl<string> { return this.searchForm.controls.query; }
   readonly currentPeriod = '2026';
   clients: ClientRecord[] = [];
   selectedClient?: ClientRecord;
