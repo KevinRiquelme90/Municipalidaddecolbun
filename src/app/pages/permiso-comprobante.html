@@ -1,62 +1,27 @@
 <section class="permit-shell">
-  <div class="permit-hero">
-    <div class="container">
-      <span class="section-kicker">Comprobante</span>
-      <h1>Pago confirmado</h1>
-      <p>El comprobante se ha generado correctamente y queda registrado en el historial.</p>
-    </div>
-  </div>
-
+  <div class="permit-hero"><div class="container"><span class="section-kicker text-white">Comprobante</span><h1>Pago de permiso de circulación</h1><p>Detalle generado con la operación almacenada en la base de datos.</p></div></div>
   <div class="container permit-section">
-    <div class="page-top">
-      <a routerLink="/permiso-circulacion" class="link-back">← Nueva consulta</a>
-      <a routerLink="/permiso-historial" class="link-back">Historial</a>
-    </div>
-
+    <div class="page-top"><a routerLink="/permiso-circulacion" class="link-back">← Nueva compra</a><a routerLink="/permiso-historial" class="link-back">Historial</a></div>
     <div class="permit-card receipt-wrap">
-      @if (error) {
-        <p class="form-message error">{{ error }}</p>
-      } @else if (transaccion) {
-        <div class="receipt-header">
-          <h2>Comprobante de pago</h2>
-          <span class="status-badge status-pagado">Pagado</span>
-        </div>
-
+      @if (error) { <p class="form-message error" role="alert">{{ error }}</p> }
+      @else if (receipt) {
+        <div class="receipt-header"><div><h2>Comprobante de pago</h2><p>{{ receipt.municipalityName }}</p></div><span class="status-badge" [class.status-pagado]="receipt.balance === 0" [class.status-partial]="receipt.balance > 0">{{ receipt.balance === 0 ? 'Pagado' : 'Pago parcial' }}</span></div>
         <div class="receipt-grid">
-          <div class="receipt-item">
-            <span>Identificador</span>
-            <strong>{{ transaccion.id }}</strong>
-          </div>
-          <div class="receipt-item">
-            <span>Fecha</span>
-            <strong>{{ fechaFormateada }}</strong>
-          </div>
-          <div class="receipt-item">
-            <span>Patente</span>
-            <strong>{{ transaccion.patente }}</strong>
-          </div>
-          <div class="receipt-item">
-            <span>Municipalidad</span>
-            <strong>{{ transaccion.municipio }}</strong>
-          </div>
-          <div class="receipt-item">
-            <span>Monto</span>
-            <strong>{{ montoFormateado }}</strong>
-          </div>
-          <div class="receipt-item">
-            <span>Estado</span>
-            <strong>{{ transaccion.estado }}</strong>
-          </div>
+          <div class="receipt-item"><span>Folio</span><strong>{{ receipt.folio }}</strong></div>
+          <div class="receipt-item"><span>Fecha</span><strong>{{ formatDate(receipt.paidAt) }}</strong></div>
+          <div class="receipt-item"><span>Cliente</span><strong>{{ receipt.clientName }} · {{ receipt.clientRut }}</strong></div>
+          <div class="receipt-item"><span>Período</span><strong>{{ receipt.period }}</strong></div>
+          <div class="receipt-item"><span>Cuota</span><strong>{{ receipt.installmentNumber }} de {{ receipt.installmentCount }}</strong></div>
+          <div class="receipt-item"><span>Modalidad</span><strong>{{ receipt.paymentPlan === 'full' ? 'Pago completo' : 'Dos cuotas' }}</strong></div>
         </div>
-
-        <div class="note-box">
-          Este comprobante es una evidencia de la operación simulada y queda registrado en la consulta del historial de pagos.
+        <h3>Vehículos incluidos</h3>
+        <div class="receipt-vehicles">
+          @for (vehicle of receipt.vehicles; track vehicle.plate) {
+            <div class="quote-line"><div class="quote-line-head"><strong>{{ vehicle.plate }} · {{ vehicle.brand }} {{ vehicle.model }}</strong><strong>{{ formatMoney(vehicle.total) }}</strong></div><div class="quote-subrow"><span>Valor base</span><span>{{ formatMoney(vehicle.baseAmount) }}</span></div>@for (charge of vehicle.surcharges; track charge.description) { <div class="quote-subrow"><span>{{ charge.description }}</span><span>{{ formatMoney(charge.amount) }}</span></div> }</div>
+          }
         </div>
-
-        <div class="action-row">
-          <a class="btn btn-primary" routerLink="/permiso-historial">Ver historial</a>
-          <a class="btn btn-outline-secondary" [routerLink]="['/permiso-detalle', transaccion.patente]">Volver al detalle</a>
-        </div>
+        <div class="receipt-summary"><div><span>Total compra</span><strong>{{ formatMoney(receipt.total) }}</strong></div><div><span>Pagado a la fecha</span><strong>{{ formatMoney(receipt.amountPaid) }}</strong></div><div><span>Este pago</span><strong>{{ formatMoney(receipt.amount) }}</strong></div><div><span>Saldo pendiente</span><strong>{{ formatMoney(receipt.balance) }}</strong></div></div>
+        <div class="action-row"><button class="btn btn-primary" type="button" [disabled]="downloading" (click)="downloadPdf()">{{ downloading ? 'Generando PDF…' : 'Descargar comprobante PDF' }}</button><a class="btn btn-outline-secondary" routerLink="/permiso-historial">Ver historial</a></div>
       }
     </div>
   </div>

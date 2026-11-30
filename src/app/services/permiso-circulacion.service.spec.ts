@@ -1,126 +1,52 @@
-// @vitest-environment jsdom
-
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { PermisoCirculacionService } from './permiso-circulacion.service';
 
 describe('PermisoCirculacionService', () => {
-  const service = new PermisoCirculacionService();
+  let service: PermisoCirculacionService;
+  let http: HttpTestingController;
 
   beforeEach(() => {
-    vi.restoreAllMocks();
-    localStorage.clear();
-    service.resetearDatosDemo();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    service = TestBed.inject(PermisoCirculacionService);
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('carga los escenarios base del flujo de permisos', () => {
-    expect(service.getPermisos()).toHaveLength(4);
-    expect(service.buscarPermiso('ABCD12').status).toBe('pendiente');
-    expect(service.buscarPermiso('EFGH34').status).toBe('pagado');
-    expect(service.buscarPermiso('MNOP78').status).toBe('incompleto');
-    expect(service.buscarPermiso('ZZZZ99').status).toBe('not_found');
+  afterEach(() => http.verify());
+
+  it('searches clients through the API and returns database records', () => {
+    let names: string[] = [];
+    service.buscarClientes('María').subscribe((clients) => { names = clients.map((client) => client.name); });
+    const request = http.expectOne((item) => item.url.endsWith('/clients') && item.params.get('q') === 'María');
+    expect(request.request.method).toBe('GET');
+    request.flush([{ id: 1, rut: '11.111.111-1', name: 'María Ruiz', email: 'maria@example.test', municipalityId: 1, municipalityName: 'Colbún' }]);
+    expect(names).toEqual(['María Ruiz']);
   });
 
-  it('normaliza las patentes antes de buscarlas', () => {
-    expect(service.buscarPermiso(' ab-cd12 ').status).toBe('pendiente');
+  it('sends selected vehicle ids and period for backend quotation', () => {
+    service.cotizar(3, [8, 9], '2026').subscribe();
+    const request = http.expectOne('http://localhost:8000/quotes');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ client_id: 3, vehicle_ids: [8, 9], period: '2026' });
+    request.flush({ id: 'quote-1', clientId: 3, municipalityId: 1, period: '2026', lines: [], total: 0, createdAt: '', expiresAt: '', consumed: false });
   });
 
-  it('confirma el pago, actualiza el permiso y persiste el comprobante', () => {
-    const resultado = service.confirmarPago('ABCD12');
+  it('uses unique request keys for purchase and installment payment writes', () => {
+    service.crearCompra('quote-1', 'two_installments', 'purchase-key-0001').subscribe();
+    const purchase = http.expectOne('http://localhost:8000/purchases');
+    expect(purchase.request.body).toEqual({ quote_id: 'quote-1', plan: 'two_installments', idempotency_key: 'purchase-key-0001' });
+    purchase.flush({ id: 2 });
 
-    expect(resultado.ok).toBe(true);
-    expect(resultado.transaccion).toBeDefined();
-    expect(service.buscarPermiso('ABCD12').status).toBe('pagado');
-    expect(service.getHistorialPagos()).toHaveLength(1);
-    const transaccion = resultado.transaccion;
-    if (!transaccion) {
-      throw new Error('El pago confirmado debe incluir una transacción.');
-    }
-    expect(service.getHistorialPagos()[0].id).toContain('PC-');
-    expect(new PermisoCirculacionService().getTransaccionPorId(transaccion.id)).toEqual(transaccion);
+    service.pagarCuota(2, 5, 10000, 'payment-key-0001').subscribe();
+    const payment = http.expectOne('http://localhost:8000/purchases/2/payments');
+    expect(payment.request.body).toEqual({ installment_id: 5, amount: 10000, idempotency_key: 'payment-key-0001' });
+    payment.flush({ id: 2 });
   });
 
-  it('evita pagar patentes inexistentes, incompletas o ya pagadas', () => {
-    expect(service.confirmarPago('ZZZZ99').ok).toBe(false);
-    expect(service.confirmarPago('MNOP78').ok).toBe(false);
-    expect(service.confirmarPago('EFGH34').ok).toBe(false);
-    expect(service.getHistorialPagos()).toHaveLength(0);
-  });
-
-  it('evita duplicar un pago ya registrado', () => {
-    service.confirmarPago('ABCD12');
-    const segundoPago = service.confirmarPago('ABCD12');
-
-    expect(segundoPago.ok).toBe(false);
-    expect(service.getHistorialPagos()).toHaveLength(1);
-  });
-
-  it('conserva el estado anterior si falla la escritura completa del pago', () => {
-    const estadoAnterior = localStorage.getItem('municipalidad-colbun-permisos-state-demo');
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
-      throw new DOMException('Quota exceeded', 'QuotaExceededError');
-    });
-
-    expect(() => service.confirmarPago('ABCD12')).toThrow(/No fue posible guardar/);
-    expect(localStorage.getItem('municipalidad-colbun-permisos-state-demo')).toBe(estadoAnterior);
-    expect(service.buscarPermiso('ABCD12').status).toBe('pendiente');
-    expect(service.getHistorialPagos()).toHaveLength(0);
-  });
-
-  it('no sobrescribe JSON dañado de forma silenciosa', () => {
-    localStorage.setItem('municipalidad-colbun-permisos-state-demo', '{invalid');
-
-    expect(() => service.getPermisos()).toThrow(/está dañado/);
-    expect(localStorage.getItem('municipalidad-colbun-permisos-state-demo')).toBe('{invalid');
-  });
-
-  it('rechaza y conserva transacciones que no coinciden con un permiso pagado', () => {
-    const raw = localStorage.getItem('municipalidad-colbun-permisos-state-demo');
-    if (!raw) {
-      throw new Error('Se esperaban datos de prueba inicializados.');
-    }
-
-    const state = JSON.parse(raw) as {
-      permisos: unknown[];
-      historial: unknown[];
-      secuencia: number;
-    };
-    state.historial.push({
-      id: 'PC-2026-9999',
-      patente: 'ZZZZ99',
-      municipio: 'Colbún',
-      monto: 42000,
-      fecha: new Date().toISOString(),
-      estado: 'pagado',
-      periodo: '2026-10',
-      tipoPermiso: 'Permiso de Circulación',
-    });
-    const inconsistentRaw = JSON.stringify(state);
-    localStorage.setItem('municipalidad-colbun-permisos-state-demo', inconsistentRaw);
-
-    expect(() => service.getPermisos()).toThrow(/formato válido/);
-    expect(localStorage.getItem('municipalidad-colbun-permisos-state-demo')).toBe(inconsistentRaw);
-  });
-
-  it('migra los datos existentes de las claves anteriores', () => {
-    const permisos = service.getPermisos();
-    localStorage.removeItem('municipalidad-colbun-permisos-state-demo');
-    localStorage.setItem('municipalidad-colbun-permisos-demo', JSON.stringify(permisos));
-    localStorage.setItem('municipalidad-colbun-pagos-demo', JSON.stringify([]));
-    localStorage.setItem('municipalidad-colbun-sequence-demo', '7');
-
-    expect(service.buscarPermiso('ABCD12').status).toBe('pendiente');
-    const migrado = JSON.parse(
-      localStorage.getItem('municipalidad-colbun-permisos-state-demo') ?? '{}',
-    ) as { secuencia?: number };
-    expect(migrado.secuencia).toBe(7);
-  });
-
-  it('restablece permisos e historial a los datos demo', () => {
-    service.confirmarPago('ABCD12');
-    service.resetearDatosDemo();
-
-    expect(service.buscarPermiso('ABCD12').status).toBe('pendiente');
-    expect(service.getHistorialPagos()).toHaveLength(0);
+  it('normalizes plates before using a plate lookup', () => {
+    expect(service.normalizarPatente(' ab-cd 12 ')).toBe('ABCD12');
   });
 });

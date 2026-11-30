@@ -1,29 +1,33 @@
 import { Routes } from '@angular/router';
 
-import { Contact } from './contact';
-import { Home } from './home';
-import { Municipalidad } from './municipalidad';
-import { Noticias } from './noticias';
-import { PermisoCirculacionBuscar } from './pages/permiso-circulacion-buscar';
-import { PermisoComprobante } from './pages/permiso-comprobante';
-import { PermisoDetalle } from './pages/permiso-detalle';
-import { PermisoHistorial } from './pages/permiso-historial';
-import { PermisoPago } from './pages/permiso-pago';
-import { Tramites } from './tramites';
-import { Turismo } from './turismo';
-
 export const routes: Routes = [
-  { path: '', component: Home },
-  { path: 'municipalidad', component: Municipalidad },
-  { path: 'tramites', component: Tramites },
+  { path: '', loadComponent: () => import('./home').then((m) => m.Home) },
+  {
+    path: 'municipalidad',
+    loadComponent: () => import('./municipalidad').then((m) => m.Municipalidad),
+  },
+  { path: 'tramites', loadComponent: () => import('./tramites').then((m) => m.Tramites) },
   { path: 'servicios', redirectTo: 'tramites', pathMatch: 'full' },
-  { path: 'noticias', component: Noticias },
-  { path: 'turismo', component: Turismo },
-  { path: 'contacto', component: Contact },
-  { path: 'permiso-circulacion', component: PermisoCirculacionBuscar },
-  { path: 'permiso-detalle/:patente', component: PermisoDetalle },
-  { path: 'permiso-pago/:patente', component: PermisoPago },
-  { path: 'permiso-comprobante/:id', component: PermisoComprobante },
-  { path: 'permiso-historial', component: PermisoHistorial },
+  { path: 'noticias', loadComponent: () => import('./noticias').then((m) => m.Noticias) },
+  { path: 'turismo', loadComponent: () => import('./turismo').then((m) => m.Turismo) },
+  { path: 'contacto', loadComponent: () => import('./contact').then((m) => m.Contact) },
+  {
+    path: 'permiso-circulacion',
+    loadComponent: () => import('./pages/permiso-compra').then((m) => m.PermisoCompra),
+  },
+  {
+    path: 'admin/tarifas',
+    loadComponent: () => import('./pages/admin-tarifas').then((m) => m.AdminTarifas),
+  },
+  { path: 'permiso-detalle/:patente', redirectTo: 'permiso-circulacion' },
+  { path: 'permiso-pago/:patente', redirectTo: 'permiso-circulacion' },
+  {
+    path: 'permiso-comprobante/:id',
+    loadComponent: () => import('./pages/permiso-comprobante').then((m) => m.PermisoComprobante),
+  },
+  {
+    path: 'permiso-historial',
+    loadComponent: () => import('./pages/permiso-historial').then((m) => m.PermisoHistorial),
+  },
   { path: '**', redirectTo: '' },
 ];

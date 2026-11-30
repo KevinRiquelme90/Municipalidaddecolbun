@@ -37,6 +37,45 @@
   padding-top: 2rem;
 }
 
+.purchase-section { margin-top: 1.5rem; }
+.client-results { display: grid; gap: .65rem; margin-top: 1.25rem; }
+.client-result { display: grid; grid-template-columns: 1fr auto; text-align: left; gap: .15rem 1rem; padding: .9rem 1rem; border: 1px solid #dfeae1; border-radius: .8rem; background: #fff; color: var(--color-text); }
+.client-result:hover { border-color: var(--color-primary); background: #f7fbf8; }
+.client-result strong { color: var(--color-primary-dark); }
+.client-result small { grid-column: 1 / -1; color: var(--color-text-light); }
+.vehicle-list { display: grid; gap: .7rem; margin: 1rem 0; }
+.vehicle-row { display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid #dfeae1; border-radius: .8rem; cursor: pointer; }
+.vehicle-row input { width: 1.15rem; height: 1.15rem; accent-color: var(--color-primary); }
+.vehicle-data { display: grid; flex: 1; gap: .15rem; }
+.vehicle-data strong { color: var(--color-primary-dark); }
+.vehicle-data small { color: var(--color-text-light); }
+.vehicle-disabled { background: #f7f8f7; color: #667085; cursor: not-allowed; }
+.status-partial { background: #fff3d6; color: #7a4d00; }
+.quote-line { border-top: 1px solid #e5ebe6; padding: 1rem 0; }
+.quote-line-head, .quote-subrow { display: flex; justify-content: space-between; gap: 1rem; }
+.quote-line-head { color: var(--color-primary-dark); }
+.quote-subrow { color: var(--color-text-light); font-size: .93rem; padding-top: .35rem; }
+.total-row { display: flex; justify-content: space-between; align-items: center; border-top: 2px solid #b8d4bf; padding: 1rem 0; font-size: 1.2rem; }
+.total-row strong { color: var(--color-primary-dark); font-size: 1.5rem; }
+.plan-options { display: grid; gap: .65rem; margin: .5rem 0 1rem; padding: 1rem; border: 1px solid #dfeae1; border-radius: .8rem; }
+.plan-options label { display: flex; gap: .6rem; align-items: center; }
+.plan-options input { accent-color: var(--color-primary); }
+.history-purchase { display: grid; gap: .75rem; padding: 1rem 0; border-bottom: 1px solid #e5ebe6; }
+.history-purchase > div:first-child { display: grid; gap: .2rem; }
+.history-purchase > div:first-child strong { color: var(--color-primary-dark); }
+.history-purchase > div:first-child span, .history-purchase small { color: var(--color-text-light); }
+.installment-actions, .receipt-vehicles { display: flex; flex-wrap: wrap; gap: .6rem; }
+.receipt-vehicles > span { border: 1px solid #e3ebe5; border-radius: 999px; padding: .35rem .75rem; }
+.receipt-summary { margin: 1.25rem 0; padding: 1rem; background: #f5f8f5; border-radius: .8rem; }
+.receipt-summary > div { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; }
+.admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+.admin-form { display: grid; gap: .8rem; margin-bottom: 1.25rem; }
+.admin-form label { display: grid; gap: .35rem; font-weight: 650; }
+.admin-form input:not([type=checkbox]), .admin-form select, .field-group input[type=password] { width: 100%; padding: .65rem .75rem; border: 1px solid #ced9d1; border-radius: .65rem; }
+.admin-form .check-field { display: flex; align-items: center; gap: .5rem; }
+.permit-card h3 { color: var(--color-primary-dark); }
+@media (max-width: 767.98px) { .admin-grid { grid-template-columns: 1fr; } .vehicle-row { align-items: flex-start; flex-wrap: wrap; } .vehicle-row .status-badge { margin-left: 2rem; } }
+
 .permit-card {
   background: #fff;
   border: 1px solid #dfeae1;

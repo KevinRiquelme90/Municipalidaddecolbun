@@ -1,0 +1,8 @@
+@import "@ionic/angular/css/core.css";
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/flex-utils.css";
+
+:root { --ion-color-success: #176b3a; --ion-color-success-rgb: 23,107,58; --ion-color-success-contrast: #fff; --ion-color-success-shade: #145e33; --ion-color-success-tint: #2e7b4e; }

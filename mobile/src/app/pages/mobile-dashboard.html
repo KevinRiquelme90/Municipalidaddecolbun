@@ -1,0 +1,41 @@
+<ion-header>
+  <ion-toolbar color="success"><ion-title>Permisos · Colbún</ion-title></ion-toolbar>
+</ion-header>
+<ion-content class="ion-padding mobile-page">
+  @if (alerts.current(); as alert) { <div class="mobile-alert alert-{{ alert.kind }}" role="alert" aria-live="polite"><span>{{ alert.message }}</span><button type="button" aria-label="Cerrar mensaje" (click)="dismissAlert()">×</button></div> }
+  @if (loading()) { <div class="mobile-loading" role="status"><span class="loading-spinner"></span><span>Consultando la API municipal…</span></div> }
+  <section class="mobile-intro"><p class="eyebrow">Municipalidad de Colbún</p><h1>Consulta tus permisos</h1><p>Vehículos, estados, saldos, pagos y comprobantes desde la misma API municipal.</p></section>
+  @if (error) { <p class="mobile-error" role="alert">{{ error }}</p> }
+  @if (!selectedClient) {
+    <ion-card>
+      <ion-card-header><ion-card-title>Buscar cliente</ion-card-title></ion-card-header>
+      <ion-card-content><ion-searchbar [(ngModel)]="query" placeholder="RUT, nombre o identificador" inputmode="search"></ion-searchbar><ion-button expand="block" (click)="search()">Consultar</ion-button></ion-card-content>
+    </ion-card>
+    @if (clients.length) {
+      <ion-list inset>@for (client of clients; track client.id) { <ion-item button detail="true" (click)="openClient(client)"><ion-label><h2>{{ client.name }}</h2><p>{{ client.rut }} · {{ client.municipalityName }}</p></ion-label></ion-item> }</ion-list>
+    }
+  } @else {
+    <ion-card>
+      <ion-card-header><ion-card-title>{{ selectedClient.name }}</ion-card-title><p>{{ selectedClient.rut }} · {{ selectedClient.municipalityName }}</p></ion-card-header>
+      <ion-card-content><ion-button fill="outline" size="small" (click)="selectedClient = undefined; vehicles = []; purchases = []">Cambiar cliente</ion-button></ion-card-content>
+    </ion-card>
+    <h2 class="section-title">Mis vehículos</h2>
+    <ion-list inset>
+      @for (vehicle of vehicles; track vehicle.id) {
+        <ion-item><ion-label><h2>{{ vehicle.plate }} · {{ vehicle.brand }} {{ vehicle.model }}</h2><p>{{ vehicle.vehicleType }} · {{ vehicle.year }} · Período {{ vehicle.period }}</p></ion-label><ion-badge [color]="statusColor(vehicle.permitStatus)">{{ status(vehicle.permitStatus) }}</ion-badge></ion-item>
+      }
+    </ion-list>
+    <h2 class="section-title">Saldos y pagos</h2>
+    @if (!purchases.length) { <ion-card><ion-card-content>No hay compras ni pagos registrados para este cliente.</ion-card-content></ion-card> }
+    @for (purchase of purchases; track purchase.id) {
+      <ion-card>
+        <ion-card-header><ion-card-title>Compra #{{ purchase.id }} · {{ purchase.period }}</ion-card-title><p>Total {{ formatMoney(purchase.total) }} · Saldo {{ formatMoney(purchase.balance) }}</p></ion-card-header>
+        <ion-card-content>
+          @for (installment of purchase.installments; track installment.id) {
+            <div class="payment-row"><span>Cuota {{ installment.number }} · {{ formatMoney(installment.amount) }} · {{ installment.status === 'paid' ? 'Pagada' : 'Pendiente' }}</span>@if (installment.payment) { <ion-button size="small" fill="outline" (click)="shareReceipt(installment.payment.id)">Comprobante PDF</ion-button> }</div>
+          }
+        </ion-card-content>
+      </ion-card>
+    }
+  }
+</ion-content>

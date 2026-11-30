@@ -76,6 +76,37 @@
           "builder": "@angular/build:unit-test"
         }
       }
+    },
+    "municipalidad-mobile": {
+      "projectType": "application",
+      "root": "mobile",
+      "sourceRoot": "mobile/src",
+      "prefix": "mob",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/municipalidad-mobile",
+            "browser": "mobile/src/main.ts",
+            "tsConfig": "mobile/tsconfig.app.json",
+            "assets": [],
+            "styles": ["mobile/src/global.css"]
+          },
+          "configurations": {
+            "production": { "outputHashing": "all" },
+            "development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": { "buildTarget": "municipalidad-mobile:build:production" },
+            "development": { "buildTarget": "municipalidad-mobile:build:development" }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
     }
   }
 }

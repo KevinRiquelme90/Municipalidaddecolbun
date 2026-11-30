@@ -1,0 +1,42 @@
+<section class="permit-shell">
+  <div class="permit-hero"><div class="container"><span class="section-kicker text-white">Administración municipal</span><h1>Tarifas y cargos</h1><p>Los valores administrados aquí alimentan las cotizaciones calculadas por FastAPI.</p></div></div>
+  <div class="container permit-section">
+    <div class="page-top"><a routerLink="/permiso-circulacion" class="link-back">← Volver a permisos</a></div>
+    <div class="permit-card">
+      <div class="field-group"><label for="admin-key">Clave municipal de demostración</label><input id="admin-key" type="password" [formControl]="adminKey" autocomplete="off" /><small>Se envía solo en las solicitudes de administración y no se guarda en el navegador.</small></div>
+      <div class="form-grid admin-grid">
+        <section>
+          <h2>Administrar tarifa base</h2>
+          <form [formGroup]="tariffForm" (ngSubmit)="saveTariff()" class="admin-form">
+            <label>Municipalidad<select formControlName="municipalityId" (change)="selectMunicipality($event)">@for (municipality of municipalities; track municipality.id) { <option [ngValue]="municipality.id">{{ municipality.name }}</option> }</select></label>
+            <label>Período<input formControlName="period" inputmode="numeric" maxlength="4" /></label>
+            <label>Tipo de vehículo<select formControlName="vehicleType"><option>Sedan</option><option>SUV</option><option>Pickup</option><option>Motocicleta</option><option>Camioneta</option></select></label>
+            <label>Valor base en pesos<input formControlName="baseAmount" type="number" min="1" /></label>
+            <label class="check-field"><input formControlName="active" type="checkbox" /> Tarifa activa</label>
+            <button class="btn btn-primary" type="submit" [disabled]="busy">Guardar o actualizar tarifa</button>
+          </form>
+          <h3>Tarifas vigentes</h3>
+          <div class="table-wrapper"><table class="history-table"><thead><tr><th>Período</th><th>Tipo</th><th>Valor (CLP)</th><th>Estado</th><th></th></tr></thead><tbody>@for (tariff of tariffs; track tariff.id) { <tr><td>{{ tariff.period }}</td><td>{{ tariff.vehicleType }}</td><td>{{ tariff.baseAmount }}</td><td>{{ tariff.active ? 'Activa' : 'Inactiva' }}</td><td><button type="button" class="btn btn-sm btn-outline-secondary" (click)="editTariff(tariff)">Editar</button></td></tr> }</tbody></table></div>
+          <h3>Historial de cambios</h3>
+          <div class="table-wrapper"><table class="history-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Valor anterior</th><th>Estado</th></tr></thead><tbody>@for (entry of tariffHistory; track entry.id) { <tr><td>{{ entry.changedAt }}</td><td>{{ entry.vehicleType }}</td><td>{{ entry.baseAmount }}</td><td>{{ entry.active ? 'Activa' : 'Inactiva' }}</td></tr> } @empty { <tr><td colspan="4">Aún no hay cambios registrados.</td></tr> }</tbody></table></div>
+        </section>
+        <section>
+          <h2>Cargos adicionales</h2>
+          <form [formGroup]="surchargeForm" (ngSubmit)="saveSurcharge()" class="admin-form">
+            <label>Municipalidad<select formControlName="municipalityId" (change)="selectMunicipality($event)">@for (municipality of municipalities; track municipality.id) { <option [ngValue]="municipality.id">{{ municipality.name }}</option> }</select></label>
+            <label>Período<input formControlName="period" inputmode="numeric" maxlength="4" /></label>
+            <label>Descripción<input formControlName="description" maxlength="140" /></label>
+            <label>Monto o porcentaje<input formControlName="amount" type="number" min="1" /></label>
+            <label>Vigente desde<input formControlName="validFrom" type="date" /></label>
+            <label>Vigente hasta<input formControlName="validTo" type="date" /></label>
+            <label class="check-field"><input formControlName="isPercentage" type="checkbox" /> Es porcentaje</label>
+            <label class="check-field"><input formControlName="active" type="checkbox" /> Cargo activo</label>
+            <button class="btn btn-primary" type="submit" [disabled]="busy">Agregar cargo</button>
+          </form>
+          <h3>Cargos del período</h3>
+          <div class="table-wrapper"><table class="history-table"><thead><tr><th>Descripción</th><th>Valor</th><th>Estado</th><th></th></tr></thead><tbody>@for (charge of surcharges; track charge.id) { <tr><td>{{ charge.description }}</td><td>{{ charge.amount }}{{ charge.isPercentage ? '%' : ' CLP' }}</td><td>{{ charge.active ? 'Activo' : 'Inactivo' }}</td><td><button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="busy" (click)="toggleSurcharge(charge)">{{ charge.active ? 'Desactivar' : 'Activar' }}</button></td></tr> }</tbody></table></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>

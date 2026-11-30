@@ -1,189 +1,154 @@
-﻿# Municipalidad de Colbún — Permiso de Circulación
+# Sistema Municipal de Permisos de Circulación
 
-Aplicación Angular para consultar antecedentes de un permiso de circulación, simular el pago y revisar el comprobante y el historial de transacciones en la Municipalidad de Colbún.
+Continuación de la aplicación web de la Municipalidad de Colbún de la Evaluación 2. La solución conserva las páginas institucionales Angular y agrega una compra de permisos conectada a FastAPI, PostgreSQL y una aplicación Ionic Angular de consulta.
 
-## Objetivo
+## Arquitectura
 
-La aplicación conserva la identidad institucional de la municipalidad de Colbún y agrega un flujo funcional de trámites para:
+- **Angular web**: sitio municipal, búsqueda de clientes, selección de varios vehículos, cotización, compra, cuotas, comprobantes e interfaz administrativa.
+- **Ionic Angular móvil**: búsqueda de contribuyentes, consulta de vehículos y estados, saldos, pagos y descarga de comprobantes desde la misma API.
+- **FastAPI**: validaciones, cálculo de cotizaciones, compra y pago transaccionales, generación PDF, logs y administración restringida de tarifas y cargos.
+- **SQLAlchemy + PostgreSQL**: clientes, vehículos, tarifas, historial de tarifas, cargos, cotizaciones, compras, detalle, permisos por período, cuotas y pagos.
 
-- buscar una patente;
-- consultar antecedentes del permiso;
-- detectar casos de patente inexistente, datos incompletos y permisos ya pagados;
-- generar un pago simulado;
-- registrar la transacción en historial local;
-- consultar comprobantes y reiniciar los datos de demostración.
+El repositorio recibido contenía una aplicación Angular de Evaluación 2; no incluía un backend, una base SQL ni una aplicación Ionic. Se conservan sus secciones municipales y se reemplazó la persistencia de negocio en `localStorage` por la API. No se encontró un sistema de autenticación de Evaluación 2 para integrar.
 
-## Tecnologías y versiones
+## Requisitos
 
-- Angular: 21.2.22
-- TypeScript: 5.9.3
-- Node.js: 24.22.0
-- npm: 11.19.1 (la propiedad `packageManager` declara npm 10.8.2)
-- Bootstrap 5.3.8
-- Bootstrap Icons 1.13.1
+- Node.js 20.19+ y npm 10+.
+- Python 3.12+ para desarrollo local del backend.
+- PostgreSQL 16 o Docker Desktop con Docker Compose.
 
-## Requisitos previos
+Las versiones web se mantienen en `package-lock.json`. Las dependencias del backend se fijan en `backend/requirements.txt`; `backend/requirements-dev.txt` añade pytest y httpx. La aplicación móvil usa Ionic Angular 9 junto al Angular 21 del proyecto.
 
-- Node.js 20 o superior
-- npm 10 o superior
-- Git para clonar el repositorio
+## Inicio rápido con Docker
 
-## Instalación
+1. Inicia Docker Desktop.
+2. Desde la raíz del repositorio, ejecuta:
 
-```bash
-npm install
+   ```powershell
+   docker compose up --build -d
+   ```
+
+3. Inicia los clientes en dos terminales:
+
+   ```powershell
+   npm ci
+   npm start
+   ```
+
+   ```powershell
+   npm run start:mobile
+   ```
+
+4. Abre la web en `http://localhost:4200`, la aplicación móvil en `http://localhost:8100` y Swagger en `http://localhost:8000/docs`.
+
+Compose inicia PostgreSQL, aplica la migración inicial y carga los datos demo de forma idempotente. El volumen `municipalidad-data` conserva los datos entre reinicios. `docker compose down` detiene los servicios y conserva el volumen.
+
+La base usa valores ficticios para desarrollo académico. La clave de administración por defecto es `demo-admin-key-change-before-deployment`; cámbiala antes de cualquier despliegue y configura `WEB_ORIGINS` con los orígenes permitidos. No publiques el servicio con los valores demo.
+
+## Inicio local del backend
+
+1. Crea un entorno virtual y copia la configuración de ejemplo:
+
+   ```powershell
+   python -m venv backend/.venv
+   Copy-Item backend/.env.example backend/.env
+   backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
+   ```
+
+2. Configura `DATABASE_URL` en `backend/.env` para una instancia PostgreSQL disponible.
+3. Desde la carpeta `backend`, ejecuta:
+
+   ```powershell
+   .venv/Scripts/python -m alembic upgrade head
+   .venv/Scripts/python -m app.seed
+   .venv/Scripts/python -m uvicorn app.main:app --reload
+   ```
+
+La API queda en `http://localhost:8000`. La carga demo no borra ni recrea registros existentes.
+
+## Clientes y datos de prueba
+
+La carga demo crea dos clientes de ejemplo. María Elena Ruiz (`11.111.111-1`) tiene tres vehículos: `ABCD12`, `LMNO34` y `PQRS56`. Javier Soto (`22.222.222-2`) tiene `EFGH78`. Los nombres y correos `.example.test` son datos ficticios; no hay cuentas ni contraseñas porque la Evaluación 2 recibida no tenía autenticación.
+
+Se cargan las municipalidades de Colbún y Linares, tarifas 2026 para Sedan, SUV y Pickup, un cargo activo y un cargo inactivo. Solo el cargo activo se incluye en la cotización. El período puede cambiarse mediante `PERMIT_PERIOD` en el entorno del backend.
+
+La administración está en `/admin/tarifas`. Usa la clave de desarrollo indicada arriba. El navegador la conserva solo mientras la escribes en el formulario y la envía en `X-Admin-Key`; esta clave es una protección académica local, no un sistema de identidad municipal.
+
+## Casos para demostrar
+
+1. En `/permiso-circulacion`, busca a María por RUT o nombre y revisa sus tres vehículos.
+2. Selecciona `ABCD12` y `LMNO34`, pulsa **Cotizar selección** y revisa el desglose por vehículo y total.
+3. Elige pago completo o dos cuotas. La primera cuota se registra en la misma transacción que confirma la compra.
+4. Para pagar la segunda cuota, vuelve a buscar al cliente; usa el botón de cuota pendiente en **Compras y saldos**.
+5. Intenta cotizar otra vez un vehículo comprado para el mismo período: la API rechaza el duplicado.
+6. Abre **Historial** y entra al comprobante de cada pago. El botón PDF descarga un archivo generado por FastAPI desde la compra y pago persistidos.
+7. En `/admin/tarifas`, edita una tarifa, crea un cargo o activa/desactiva uno existente. El historial de tarifa conserva el valor anterior y las compras mantienen sus propios importes históricos.
+8. Abre la aplicación Ionic en el puerto 8100 y busca el mismo cliente; consulta vehículos, saldos, pagos y PDF desde los mismos datos.
+
+Los pagos son operaciones de demostración registradas en base de datos. No hay pasarela bancaria ni transferencia de dinero real.
+
+## API principal
+
+| Método | Ruta | Uso |
+| --- | --- | --- |
+| GET | `/health` | Estado de la API y conexión a la base |
+| GET | `/municipalities` | Municipalidades configuradas |
+| GET | `/clients?q=` | Buscar por RUT, nombre o correo |
+| GET | `/clients/{id}/vehicles?period=2026` | Vehículos y estado del permiso |
+| GET | `/tariffs` / `/tariffs/history` | Tarifas y su historial |
+| GET | `/surcharges` | Cargos vigentes y no vigentes |
+| POST | `/quotes` | Cotizar vehículos del mismo cliente y municipalidad |
+| POST | `/purchases` | Confirmar compra y primer pago |
+| GET | `/purchases?client_id=` | Historial de compras |
+| POST | `/purchases/{id}/payments` | Pagar la cuota pendiente |
+| GET | `/receipts/{payment_id}` | Comprobante desde datos persistidos |
+| GET | `/receipts/{payment_id}/pdf` | Descargar PDF |
+| POST/PUT | `/admin/tariffs`, `/admin/surcharges` | Administrar valores con `X-Admin-Key` |
+
+FastAPI publica los contratos completos y códigos de respuesta en `/docs` y `/openapi.json`. Las solicitudes de escritura usan `snake_case`; las respuestas de negocio usan `camelCase`.
+
+## Aplicación móvil
+
+La aplicación Ionic está en `mobile/` y se compila como un proyecto Angular independiente dentro del mismo workspace:
+
+```powershell
+npm run build:mobile
+npm run start:mobile
 ```
 
-## Ejecución local
+La vista móvil consulta la misma API. Para usarla desde un teléfono físico, cambia el valor por defecto en `src/app/services/api-url.token.ts` a la dirección LAN de la computadora y añade el origen del teléfono a `WEB_ORIGINS`. Para un emulador Android, el host habitual del equipo es `10.0.2.2`. No se configuró una envoltura nativa Capacitor ni se probó en Android/iOS.
 
-```bash
-npm start
-```
+## Variables de entorno
 
-La aplicación queda disponible en el puerto 4200 por defecto de Angular.
+`backend/.env.example` documenta las variables:
 
-## Compilación de producción
+- `DATABASE_URL`: URL SQLAlchemy de PostgreSQL.
+- `ADMIN_API_KEY`: clave para operaciones administrativas.
+- `WEB_ORIGINS`: lista separada por coma de orígenes CORS autorizados.
+- `PERMIT_PERIOD`: período usado por las consultas de vehículos.
 
-```bash
-npm run build
-```
+Los `.env` reales se excluyen del ZIP y de Git.
 
-## Estructura principal
+## Pruebas
 
-```text
-src/
-  app/
-    css/
-      home.css
-      permiso-flow.css
-    data/
-      municipalidad.json
-    models/
-      permiso-circulacion.ts
-    pages/
-      home.html
-      permiso-circulacion-buscar.html
-      permiso-detalle.html
-      permiso-pago.html
-      permiso-comprobante.html
-      permiso-historial.html
-    services/
-      permiso-circulacion.service.ts
-    app.routes.ts
-    app.ts
-    app.html
-    home.ts
-    contact.ts
-    ...
-  styles.css
-```
+Frontend:
 
-## Páginas y rutas
-
-- `/` — Inicio institucional de la Municipalidad de Colbún.
-- `/municipalidad` — Información institucional.
-- `/tramites` — Trámites y servicios municipales.
-- `/noticias` — Agenda y noticias.
-- `/turismo` — Turismo y cultura.
-- `/contacto` — Formulario de contacto.
-- `/permiso-circulacion` — Búsqueda de la patente.
-- `/permiso-detalle/:patente` — Resultado del permiso y posibilidad de pago.
-- `/permiso-pago/:patente` — Confirmación de pago simulado.
-- `/permiso-comprobante/:id` — Comprobante visible con monto, patente, fecha y estado.
-- `/permiso-historial` — Historial de pagos registrados.
-
-## Servicio centralizado de localStorage
-
-La lógica de persistencia está en `src/app/services/permiso-circulacion.service.ts`.
-
-El servicio guarda el estado completo en una sola clave para que la actualización de un permiso y su transacción se persistan juntas:
-
-- `municipalidad-colbun-permisos-state-demo`: permisos, historial de pagos y secuencia de comprobantes.
-
-En la primera carga se migran las claves de demostración usadas por la versión anterior. La validación de JSON o de formato informa el error y conserva los datos dañados para revisión; no los reemplaza automáticamente. El uso de `localStorage` permite que la información persista al recargar la página sin backend real.
-
-## Modelos de datos
-
-Los tipos principales están en `src/app/models/permiso-circulacion.ts`:
-
-- `PermisoCirculacion`: información del vehículo y del permiso.
-- `PermisoResultado`: resultado de la búsqueda por patente.
-- `PagoTransaccion`: estructura del comprobante de pago.
-
-## Datos ficticios precargados
-
-La base de prueba incluye cuatro escenarios:
-
-- `ABCD12`: permiso pendiente de pago.
-- `EFGH34`: permiso ya pagado.
-- `MNOP78`: datos incompletos.
-- `QRST90`: permiso pendiente adicional.
-- `ZZZZ99`: patente inexistente.
-
-Estos valores se cargan al primer acceso y pueden reiniciarse desde la interfaz.
-
-## Flujo completo
-
-1. Se ingresa la patente en la pantalla de consulta.
-2. La aplicación normaliza la patente y busca el permiso en localStorage.
-3. El sistema responde con uno de estos estados:
-   - inexistente;
-   - incompleto;
-   - pagado;
-   - pendiente.
-4. Si el permiso está pendiente, se accede a una vista de confirmación.
-5. El usuario revisa el resumen del permiso y confirma el pago simulado.
-6. El servicio actualiza el estado del permiso y genera una transacción.
-7. Se abre el comprobante con identificador, fecha, patente, municipalidad, monto y estado.
-8. El historial guarda la operación para futuras consultas y recargas.
-
-## Reinicio de datos
-
-Desde la pantalla de consulta o historial existe la opción “Reiniciar datos demo”.
-
-Esta acción:
-
-- restablece los permisos iniciales;
-- elimina transacciones generadas;
-- vuelve los estados a sus valores de prueba original;
-- permite repetir escenarios en un entorno limpio.
-
-## Historial y comprobantes
-
-- `/permiso-historial` lista todas las transacciones.
-- `/permiso-comprobante/:id` muestra el comprobante asociado.
-- El comprobante conserva un identificador estable, la fecha del pago y los datos del permiso.
-
-## Pruebas disponibles
-
-Se ejecutó la suite Angular/Vitest:
-
-```bash
+```powershell
 npm test -- --watch=false
-```
-
-La suite cubre escenarios de búsqueda, normalización de patente, pago, prevención de duplicados, persistencia, errores de escritura y reinicio.
-
-También se validó la compilación de producción con:
-
-```bash
 npm run build
+npm run build:mobile
 ```
 
-## Capturas de pantalla
+Backend:
 
-Las capturas de la aplicación están en `docs/screenshots/`:
+```powershell
+python -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements-dev.txt
+backend/.venv/Scripts/python -m pytest backend/tests -q
+```
 
-- `inicio.png`: página de inicio.
-- `consulta-patente.png`: búsqueda de una patente.
-- `detalle-pendiente.png`: permiso pendiente de pago.
-- `pago-simulado.png`: resumen previo al pago simulado.
-- `historial-vacio.png`: historial sin transacciones.
-- `patente-inexistente.png`: patente sin permiso vigente.
+Las pruebas API automatizadas usan SQLite temporal para verificar contratos, importes, transacciones, duplicados, permisos de administración, PDF y migración. No sustituyen una ejecución de integración contra PostgreSQL.
 
-## Limitaciones conocidas
+## Evidencias
 
-- No se implementa backend ni pasarela bancaria real; el pago es simulado.
-- No se incluye una captura del comprobante; el pago y el acceso al comprobante se validaron durante las pruebas del flujo.
-
-
+Las capturas recientes de la aplicación en ejecución están en `docs/evidencias/`; muestran el portal de permisos y el mantenedor municipal. Las capturas antiguas de `docs/screenshots/` pertenecen a la Evaluación 2 y no prueban el flujo nuevo. La guía describe qué demuestra cada archivo y cómo reproducir los casos automatizados. El informe final separa evidencia visual, pruebas automatizadas y verificaciones no disponibles.

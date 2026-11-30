@@ -1,1 +1,12 @@
 <router-outlet></router-outlet>
+@if (currentAlert(); as alert) {
+  <div class="app-alert alert-{{ alert.kind }}" role="alert" aria-live="polite">
+    <span>{{ alert.message }}</span>
+    <button type="button" aria-label="Cerrar mensaje" (click)="dismissAlert()">×</button>
+  </div>
+}
+@if (loading()) {
+  <div class="global-loading" role="status" aria-live="polite">
+    <span class="loading-spinner" aria-hidden="true"></span><span>Procesando solicitud…</span>
+  </div>
+}

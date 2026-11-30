@@ -1,0 +1,113 @@
+<section class="permit-shell">
+  <div class="permit-hero">
+    <div class="container">
+      <span class="section-kicker text-white">Permisos de circulación</span>
+      <h1>Compra uno o varios permisos</h1>
+      <p>Busca al contribuyente y cotiza sus vehículos con las tarifas municipales vigentes para el período {{ currentPeriod }}.</p>
+    </div>
+  </div>
+
+  <div class="container permit-section">
+    <div class="page-top">
+      <a routerLink="/" class="link-back">← Volver al inicio</a>
+      <a routerLink="/permiso-historial" class="link-back">Historial de compras y pagos</a>
+    </div>
+
+    <div class="permit-card search-card">
+      <span class="section-kicker">Paso 1</span>
+      <h2>Buscar cliente</h2>
+      <form (ngSubmit)="searchClients()" novalidate>
+        <div class="field-group">
+          <label for="cliente-query">RUT, nombre o identificador</label>
+          <input id="cliente-query" type="search" [formControl]="query" placeholder="Ejemplo: 11.111.111-1 o María Elena" autocomplete="off" />
+        </div>
+        @if (query.touched && query.hasError('required')) { <p class="form-message error">Ingresa el dato para buscar.</p> }
+        @if (errorMessage) { <p class="form-message error" role="alert">{{ errorMessage }}</p> }
+        <div class="action-row">
+          <button class="btn btn-primary" type="submit" [disabled]="busy">{{ busy ? 'Consultando…' : 'Buscar en la base de datos' }}</button>
+          <a class="btn btn-outline-secondary" routerLink="/admin/tarifas">Administrar tarifas y cargos</a>
+        </div>
+      </form>
+
+      @if (clients.length > 0) {
+        <div class="client-results" aria-label="Resultados de búsqueda">
+          @for (client of clients; track client.id) {
+            <button class="client-result" type="button" (click)="selectClient(client)">
+              <strong>{{ client.name }}</strong><span>RUT {{ client.rut }}</span><small>{{ client.municipalityName }} · {{ client.email }}</small>
+            </button>
+          }
+        </div>
+      } @else if (searched && !busy && !selectedClient && !errorMessage) {
+        <p class="note-box">No se encontraron clientes para ese dato.</p>
+      }
+    </div>
+
+    @if (selectedClient) {
+      <div class="permit-card purchase-section">
+        <div class="receipt-header">
+          <div><span class="section-kicker">Paso 2</span><h2>Vehículos de {{ selectedClient.name }}</h2><p>{{ selectedClient.rut }} · {{ selectedClient.municipalityName }} · Período {{ currentPeriod }}</p></div>
+          <button class="btn btn-outline-secondary" type="button" (click)="selectedClient = undefined; vehicles = []; selectedVehicleIds.clear(); quote = undefined">Cambiar cliente</button>
+        </div>
+
+        @if (vehicles.length === 0) {
+          <p class="note-box">Este cliente no tiene vehículos registrados en la base de datos.</p>
+        } @else {
+          <div class="vehicle-list">
+            @for (vehicle of vehicles; track vehicle.id) {
+              <label class="vehicle-row" [class.vehicle-disabled]="!vehicle.complete || vehicle.permitStatus !== 'pending'">
+                <input type="checkbox" [checked]="selectedVehicleIds.has(vehicle.id)" [disabled]="!vehicle.complete || vehicle.permitStatus !== 'pending'" (change)="toggleVehicle(vehicle)" />
+                <span class="vehicle-data"><strong>{{ vehicle.plate }} · {{ vehicle.brand }} {{ vehicle.model }}</strong><small>{{ vehicle.vehicleType }} · Año {{ vehicle.year }} · {{ vehicle.municipalityName }}</small></span>
+                <span class="status-badge" [class.status-pagado]="vehicle.permitStatus === 'paid'" [class.status-pendiente]="vehicle.permitStatus === 'pending'" [class.status-partial]="vehicle.permitStatus === 'partially_paid'">
+                  {{ !vehicle.complete ? 'Revisión requerida' : vehicle.permitStatus === 'paid' ? 'Pagado' : vehicle.permitStatus === 'partially_paid' ? 'En cuotas' : 'Disponible' }}
+                </span>
+              </label>
+            }
+          </div>
+          <div class="action-row">
+            <button class="btn btn-primary" type="button" [disabled]="busy || selectedVehicleIds.size === 0" (click)="quoteSelection()">Cotizar selección ({{ selectedVehicleIds.size }})</button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (quote) {
+      <div class="permit-card purchase-section">
+        <span class="section-kicker">Paso 3</span><h2>Desglose de la cotización</h2>
+        @for (line of quote.lines; track line.vehicleId) {
+          <div class="quote-line">
+            <div class="quote-line-head"><strong>{{ line.plate }} · {{ line.brand }} {{ line.model }}</strong><strong>{{ formatMoney(line.total) }}</strong></div>
+            <div class="quote-subrow"><span>Valor base</span><span>{{ formatMoney(line.baseAmount) }}</span></div>
+            @for (charge of line.surcharges; track charge.description) {
+              <div class="quote-subrow"><span>{{ charge.description }}</span><span>{{ formatMoney(charge.amount) }}</span></div>
+            }
+          </div>
+        }
+        <div class="total-row"><span>Total de la compra</span><strong>{{ formatMoney(quote.total) }}</strong></div>
+        <fieldset class="plan-options">
+          <legend>Modalidad de pago</legend>
+          <label><input type="radio" name="plan" value="full" [checked]="plan === 'full'" (change)="plan = 'full'" /> Pago completo: {{ formatMoney(quote.total) }}</label>
+          <label><input type="radio" name="plan" value="two_installments" [checked]="plan === 'two_installments'" (change)="plan = 'two_installments'" /> Dos cuotas: {{ formatMoney(firstInstallment(quote.total)) }} y {{ formatMoney(secondInstallment(quote.total)) }}</label>
+        </fieldset>
+        <div class="note-box">La cotización vence {{ formatDate(quote.expiresAt) }}. El primer pago se registra junto con la compra; si eliges cuotas, el saldo queda disponible para pago posterior.</div>
+        <div class="action-row"><button class="btn btn-primary" type="button" [disabled]="busy" (click)="confirmPurchase()">{{ busy ? 'Registrando…' : 'Confirmar compra y pagar primera parte' }}</button><button class="btn btn-outline-secondary" type="button" (click)="quote = undefined">Editar selección</button></div>
+      </div>
+    }
+
+    @if (selectedClient && purchases.length > 0) {
+      <div class="permit-card purchase-section">
+        <span class="section-kicker">Paso 4</span><h2>Compras y saldos</h2>
+        @for (purchase of purchases; track purchase.id) {
+          <div class="history-purchase">
+            <div><strong>Compra #{{ purchase.id }} · {{ purchase.period }}</strong><span>{{ statusLabel(purchase.status) }} · Total {{ formatMoney(purchase.total) }} · Saldo {{ formatMoney(purchase.balance) }}</span></div>
+            <div class="installment-actions">
+              @for (installment of purchase.installments; track installment.id) {
+                @if (installment.payment) { <a class="btn btn-sm btn-outline-secondary" [routerLink]="['/permiso-comprobante', installment.payment.id]">Comprobante cuota {{ installment.number }}</a> }
+                @else { <button class="btn btn-sm btn-primary" type="button" [disabled]="busy" (click)="payInstallment(purchase, installment.id, installment.amount)">Pagar cuota {{ installment.number }} · {{ formatMoney(installment.amount) }}</button> }
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

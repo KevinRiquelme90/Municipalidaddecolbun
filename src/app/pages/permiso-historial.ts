@@ -1,57 +1,36 @@
-import { DatePipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { type PagoTransaccion } from '../models/permiso-circulacion';
+import { PurchaseRecord } from '../models/permit-api';
 import { PermisoCirculacionService } from '../services/permiso-circulacion.service';
 
 @Component({
   selector: 'app-permiso-historial',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink],
   templateUrl: './permiso-historial.html',
   styleUrl: '../css/permiso-flow.css',
 })
 export class PermisoHistorial {
-  historial: PagoTransaccion[] = [];
+  purchases: PurchaseRecord[] = [];
   error = '';
+  busy = true;
 
-  constructor(private readonly permisoService: PermisoCirculacionService) {
-    this.cargarHistorial();
+  constructor(private readonly permits: PermisoCirculacionService) {
+    this.permits.historial().subscribe({
+      next: (rows) => { this.purchases = rows; this.busy = false; },
+      error: () => { this.error = 'No fue posible recuperar el historial desde la API.'; this.busy = false; },
+    });
   }
 
-  reiniciarDatos(): void {
-    const confirmar = window.confirm('¿Deseas borrar el historial y volver a los permisos de prueba iniciales?');
-    if (!confirmar) {
-      return;
-    }
-
-    try {
-      this.permisoService.resetearDatosDemo();
-      this.cargarHistorial();
-    } catch (error) {
-      this.error = error instanceof Error
-        ? error.message
-        : 'No fue posible restablecer los datos de prueba.';
-    }
+  formatMoney(amount: number): string {
+    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(amount);
   }
 
-  private cargarHistorial(): void {
-    try {
-      this.historial = this.permisoService.getHistorialPagos();
-      this.error = '';
-    } catch (error) {
-      this.error = error instanceof Error
-        ? error.message
-        : 'No fue posible consultar el historial guardado.';
-    }
+  formatDate(value: string): string {
+    return new Intl.DateTimeFormat('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
   }
 
-  get formatoMonto(): (monto: number) => string {
-    return (monto: number) =>
-      new Intl.NumberFormat('es-CL', {
-        style: 'currency',
-        currency: 'CLP',
-        maximumFractionDigits: 0,
-      }).format(monto);
+  statusLabel(status: PurchaseRecord['status']): string {
+    return status === 'paid' ? 'Pagado' : status === 'partially_paid' ? 'Parcialmente pagado' : 'Pendiente';
   }
 }
