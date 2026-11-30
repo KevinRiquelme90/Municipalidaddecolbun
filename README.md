@@ -1,4 +1,4 @@
-# Sistema Municipal de Permisos de Circulación
+﻿# Sistema Municipal de Permisos de Circulación
 
 Continuación de la aplicación web de la Municipalidad de Colbún de la Evaluación 2. La solución conserva las páginas institucionales Angular y agrega una compra de permisos conectada a FastAPI, PostgreSQL y una aplicación Ionic Angular de consulta.
 
@@ -8,8 +8,6 @@ Continuación de la aplicación web de la Municipalidad de Colbún de la Evaluac
 - **Ionic Angular móvil**: búsqueda de contribuyentes, consulta de vehículos y estados, saldos, pagos y descarga de comprobantes desde la misma API.
 - **FastAPI**: validaciones, cálculo de cotizaciones, compra y pago transaccionales, generación PDF, logs y administración restringida de tarifas y cargos.
 - **SQLAlchemy + PostgreSQL**: clientes, vehículos, tarifas, historial de tarifas, cargos, cotizaciones, compras, detalle, permisos por período, cuotas y pagos.
-
-El repositorio recibido contenía una aplicación Angular de Evaluación 2; no incluía un backend, una base SQL ni una aplicación Ionic. Se conservan sus secciones municipales y se reemplazó la persistencia de negocio en `localStorage` por la API. No se encontró un sistema de autenticación de Evaluación 2 para integrar.
 
 ## Requisitos
 
@@ -44,6 +42,25 @@ Las versiones web se mantienen en `package-lock.json`. Las dependencias del back
 Compose inicia PostgreSQL, aplica la migración inicial y carga los datos demo de forma idempotente. El volumen `municipalidad-data` conserva los datos entre reinicios. `docker compose down` detiene los servicios y conserva el volumen.
 
 La base usa valores ficticios para desarrollo académico. La clave de administración por defecto es `demo-admin-key-change-before-deployment`; cámbiala antes de cualquier despliegue y configura `WEB_ORIGINS` con los orígenes permitidos. No publiques el servicio con los valores demo.
+
+### Conectar a PostgreSQL desde DBeaver
+
+Cada persona ejecuta la base en su propio computador. Si recibió el ZIP, puede descomprimirlo, iniciar Docker Desktop y ejecutar desde la carpeta del proyecto:
+
+```powershell
+docker compose up --build -d
+```
+
+Cuando los servicios estén listos, crea en DBeaver una conexión PostgreSQL con estos datos:
+
+| Campo | Valor |
+| --- | --- |
+| Host | `localhost` |
+| Puerto | `5432` |
+| Base de datos | `municipalidad` |
+| Usuario | `municipalidad` |
+| Contraseña | `municipalidad_demo` |
+
 
 ## Inicio local del backend
 
@@ -148,7 +165,3 @@ backend/.venv/Scripts/python -m pytest backend/tests -q
 ```
 
 Las pruebas API automatizadas usan SQLite temporal para verificar contratos, importes, transacciones, duplicados, permisos de administración, PDF y migración. No sustituyen una ejecución de integración contra PostgreSQL.
-
-## Evidencias
-
-Las capturas recientes de la aplicación en ejecución están en `docs/evidencias/`; muestran el portal de permisos y el mantenedor municipal. Las capturas antiguas de `docs/screenshots/` pertenecen a la Evaluación 2 y no prueban el flujo nuevo. La guía describe qué demuestra cada archivo y cómo reproducir los casos automatizados. El informe final separa evidencia visual, pruebas automatizadas y verificaciones no disponibles.
